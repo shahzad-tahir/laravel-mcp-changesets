@@ -62,6 +62,7 @@ To use a real assistant, add `http://localhost:8000/mcp/catalog` to any MCP clie
 | `list-editable-fields` | `changes:propose` | See what may be proposed, and the limits |
 | `propose-changes` | `changes:propose` | Store a change set and get its review link |
 | `get-changeset` | `changes:propose` | Check whether its own change set was applied |
+| `withdraw-changeset` | `changes:propose` | Take back its own pending change set |
 
 A token without an ability does not see those tools. `php artisan mcp:token EMAIL --read-only` creates a token that can only read. Tokens expire after 30 days unless you pass `--days`.
 
@@ -73,6 +74,7 @@ stateDiagram-v2
     pending --> applied: approved, data unchanged
     pending --> stale: approved, but data or limits moved
     pending --> rejected: reviewer says no
+    pending --> withdrawn: assistant takes it back
     pending --> expired: approved after 24 hours
     applied --> reverted: reviewer reverts
 ```

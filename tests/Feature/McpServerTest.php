@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Changesets\ChangesetStatus;
 use App\Mcp\Servers\CatalogServer;
 use App\Mcp\TokenAbility;
 use App\Mcp\Tools\GetChangeset;
 use App\Mcp\Tools\ListEditableFields;
 use App\Mcp\Tools\ProposeChanges;
 use App\Mcp\Tools\SearchProducts;
+use App\Mcp\Tools\WithdrawChangeset;
 use App\Models\Changeset;
 use App\Models\Product;
 use App\Models\User;
@@ -36,7 +38,7 @@ class McpServerTest extends TestCase
     {
         $this->as(User::factory()->create(), TokenAbility::ReadCatalog)->tools()
             ->assertRegistered(SearchProducts::class)
-            ->assertNotRegistered([ProposeChanges::class, GetChangeset::class, ListEditableFields::class]);
+            ->assertNotRegistered([ProposeChanges::class, GetChangeset::class, ListEditableFields::class, WithdrawChangeset::class]);
     }
 
     public function test_search_treats_wildcards_as_text_and_hides_supplier_contacts(): void
@@ -123,6 +125,41 @@ class McpServerTest extends TestCase
 
         $this->as($owner)->tool(GetChangeset::class, ['id' => $id])->assertStructuredContentPath('history.0.note', 'Token: test');
         $this->as(User::factory()->reviewer()->create())->tool(GetChangeset::class, ['id' => $id])->assertHasErrors();
+    }
+
+    public function test_a_withdrawn_change_set_can_no_longer_be_approved(): void
+    {
+        $product = Product::factory()->create(['sku' => 'A-1', 'price_cents' => 1000]);
+        $owner = User::factory()->create();
+        $this->as($owner)->tool(ProposeChanges::class, $this->change('A-1', ['price_cents' => 1100]));
+        $changeset = Changeset::sole();
+
+        $this->as($owner)->tool(WithdrawChangeset::class, ['id' => $changeset->id, 'reason' => 'Wrong SKU'])
+            ->assertOk()
+            ->assertStructuredContentPath('status', 'withdrawn')
+            ->assertStructuredContentPath('history.1.note', 'Wrong SKU');
+
+        $this->actingAs(User::factory()->reviewer()->create())
+            ->post(route('changesets.approve', $changeset))
+            ->assertSessionHasErrors();
+        $this->assertSame(1000, $product->refresh()->price_cents);
+    }
+
+    public function test_only_the_proposer_can_withdraw_and_only_while_pending(): void
+    {
+        $product = Product::factory()->create(['sku' => 'A-1', 'price_cents' => 1000]);
+        $owner = User::factory()->create();
+        $reviewer = User::factory()->reviewer()->create();
+        $this->as($owner)->tool(ProposeChanges::class, $this->change('A-1', ['price_cents' => 1100]));
+        $changeset = Changeset::sole();
+
+        $this->as($reviewer)->tool(WithdrawChangeset::class, ['id' => $changeset->id])->assertHasErrors(['have not proposed']);
+
+        $this->actingAs($reviewer)->post(route('changesets.approve', $changeset))->assertSessionHasNoErrors();
+        $this->as($owner)->tool(WithdrawChangeset::class, ['id' => $changeset->id])->assertHasErrors(['already applied']);
+
+        $this->assertSame(ChangesetStatus::Applied, $changeset->refresh()->status);
+        $this->assertSame(1100, $product->refresh()->price_cents);
     }
 
     public function test_the_http_endpoint_needs_a_live_token(): void
