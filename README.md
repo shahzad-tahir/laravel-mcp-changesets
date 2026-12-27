@@ -16,7 +16,7 @@ Approving a tool call says "yes, run this". By the time somebody clicks, the dat
 
 Here the approval belongs to the diff:
 
-- **Stale diffs are refused.** Each change set stores the values it was based on. If one of them has moved, nothing in the set is written.
+- **Stale diffs are refused.** Each change set stores the values it was based on. If one of them has moved, nothing in the set is written. The review page lists what moved before anybody clicks approve.
 - **It is all or nothing.** Related edits, such as a supplier's lead time and the reorder points that depend on it, apply in one transaction.
 - **Reverting is just as careful.** It restores the old values, unless somebody has edited those fields since.
 - **Limits are checked twice.** The field allowlist, validation rules and caps (a price may move by at most 20%) run on proposal and again on approval.

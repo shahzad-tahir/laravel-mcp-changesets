@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Changesets\ChangesetRefused;
+use App\Changesets\ChangesetStatus;
 use App\Changesets\ReviewChangeset;
 use App\Models\Changeset;
 use App\Models\User;
@@ -28,7 +29,7 @@ class ChangesetController extends Controller
         ]);
     }
 
-    public function show(Request $request, Changeset $changeset): View
+    public function show(Request $request, Changeset $changeset, ReviewChangeset $review): View
     {
         $user = $this->user($request);
 
@@ -37,6 +38,7 @@ class ChangesetController extends Controller
         return view('changesets.show', [
             'changeset' => $changeset->load(['proposer', 'items', 'events.user']),
             'canReview' => Gate::allows('review', $changeset),
+            'moved' => $changeset->status === ChangesetStatus::Pending ? $review->moved($changeset) : [],
         ]);
     }
 

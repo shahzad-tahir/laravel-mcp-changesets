@@ -79,6 +79,30 @@ class ReviewTest extends TestCase
         $this->get(route('changesets.show', $this->changeset))->assertSee('supplier S-1: lead_time_days is now 10, not 14.');
     }
 
+    public function test_the_review_page_warns_about_everything_that_moved(): void
+    {
+        $show = route('changesets.show', $this->changeset);
+        $warning = 'The data has moved since this was proposed.';
+
+        $this->product->update(['stock' => 1]);
+        $this->actingAs($this->reviewer)->get($show)->assertDontSee($warning);
+
+        $this->product->update(['price_cents' => 1050]);
+        $this->supplier->update(['lead_time_days' => 10]);
+        $this->get($show)
+            ->assertSee($warning)
+            ->assertSee('product A-1: price_cents is now 1050, not 1000.')
+            ->assertSee('supplier S-1: lead_time_days is now 10, not 14.');
+
+        $this->product->delete();
+        $this->get($show)->assertSee('product A-1 no longer exists.');
+
+        // Looking at the page decides nothing, and a closed set has nothing left to warn about.
+        $this->assertStatus(ChangesetStatus::Pending);
+        $this->act('reject');
+        $this->get($show)->assertDontSee($warning);
+    }
+
     public function test_an_edit_to_a_field_outside_the_diff_does_not_get_in_the_way(): void
     {
         $this->product->update(['stock' => 1]);

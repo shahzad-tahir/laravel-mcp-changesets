@@ -75,6 +75,27 @@ class ReviewChangeset
         });
     }
 
+    /**
+     * What has moved since the proposal, for the review page. Takes no locks, so
+     * approve() still compares everything again before it writes.
+     *
+     * @return list<string>
+     */
+    public function moved(Changeset $changeset): array
+    {
+        $moved = [];
+
+        foreach ($changeset->items as $item) {
+            try {
+                array_push($moved, ...$this->differences($item, $this->find($item), 'before'));
+            } catch (ChangesetRefused $refusal) {
+                $moved[] = $refusal->getMessage();
+            }
+        }
+
+        return $moved;
+    }
+
     /** @throws AuthorizationException */
     private function lock(string $id, User $reviewer, ChangesetStatus $expected): Changeset
     {
@@ -103,20 +124,40 @@ class ReviewChangeset
         $records = [];
 
         foreach ($changeset->items as $item) {
-            $records[] = $record = $this->policy->find($item->record_type, $item->record_key, lock: true)
-                ?? throw new ChangesetRefused("{$this->label($item)} no longer exists.");
+            $records[] = $record = $this->find($item, lock: true);
 
-            foreach ($item->{$side} as $field => $expected) {
-                if ($record->getAttribute($field) !== $expected) {
-                    throw new ChangesetRefused(sprintf(
-                        '%s: %s is now %s, not %s.',
-                        $this->label($item), $field, json_encode($record->getAttribute($field)), json_encode($expected),
-                    ));
-                }
+            if ($differences = $this->differences($item, $record, $side)) {
+                throw new ChangesetRefused($differences[0]);
             }
         }
 
         return $records;
+    }
+
+    private function find(ChangesetItem $item, bool $lock = false): Model
+    {
+        return $this->policy->find($item->record_type, $item->record_key, $lock)
+            ?? throw new ChangesetRefused("{$this->label($item)} no longer exists.");
+    }
+
+    /**
+     * @param  'before'|'after'  $side
+     * @return list<string>
+     */
+    private function differences(ChangesetItem $item, Model $record, string $side): array
+    {
+        $differences = [];
+
+        foreach ($item->{$side} as $field => $expected) {
+            if ($record->getAttribute($field) !== $expected) {
+                $differences[] = sprintf(
+                    '%s: %s is now %s, not %s.',
+                    $this->label($item), $field, json_encode($record->getAttribute($field)), json_encode($expected),
+                );
+            }
+        }
+
+        return $differences;
     }
 
     /**

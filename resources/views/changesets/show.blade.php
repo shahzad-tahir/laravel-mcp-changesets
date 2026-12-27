@@ -10,6 +10,17 @@
         @endif
     </p>
 
+    @if ($moved)
+        <div class="error">
+            <p>The data has moved since this was proposed. Approving will write nothing and mark the change set stale.</p>
+            <ul>
+                @foreach ($moved as $difference)
+                    <li>{{ $difference }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <div class="scroll">
         <table>
             <thead><tr><th>Record</th><th>Field</th><th>Before</th><th>After</th></tr></thead>
