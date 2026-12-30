@@ -149,10 +149,12 @@ class ReviewChangeset
         $differences = [];
 
         foreach ($item->{$side} as $field => $expected) {
-            if ($record->getAttribute($field) !== $expected) {
+            $current = FieldValues::read($record, $field);
+
+            if ($current !== $expected) {
                 $differences[] = sprintf(
                     '%s: %s is now %s, not %s.',
-                    $this->label($item), $field, json_encode($record->getAttribute($field)), json_encode($expected),
+                    $this->label($item), $field, json_encode($current), json_encode($expected),
                 );
             }
         }
@@ -168,7 +170,7 @@ class ReviewChangeset
     {
         foreach ($changeset->items as $i => $item) {
             // Fields were checked against the allowlist when the change set was stored.
-            $records[$i]->forceFill($item->{$side})->save();
+            FieldValues::fill($records[$i], $item->{$side})->save();
         }
     }
 

@@ -12,8 +12,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $code
  * @property string $name
  * @property int $lead_time_days
+ * @property string $min_order_value
  */
-#[Fillable(['code', 'name', 'contact_email', 'lead_time_days'])]
+#[Fillable(['code', 'name', 'contact_email', 'lead_time_days', 'min_order_value'])]
 class Supplier extends Model
 {
     /** @use HasFactory<SupplierFactory> */
@@ -27,6 +28,9 @@ class Supplier extends Model
 
     protected function casts(): array
     {
-        return ['lead_time_days' => 'integer'];
+        return [
+            'lead_time_days' => 'integer',
+            'min_order_value' => 'decimal:2',
+        ];
     }
 }

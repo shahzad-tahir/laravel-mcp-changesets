@@ -54,7 +54,8 @@ class SearchProducts extends AbilityTool
         return Response::structured([
             'products' => $products->take(self::LIMIT)->map(fn (Product $product) => [
                 ...$product->only(['sku', 'name', 'price_cents', 'stock', 'reorder_point', 'is_active']),
-                'supplier' => $product->supplier->only(['code', 'name', 'lead_time_days']),
+                'sale_ends_at' => $product->sale_ends_at?->toAtomString(),
+                'supplier' => $product->supplier->only(['code', 'name', 'lead_time_days', 'min_order_value']),
             ])->values()->all(),
             'has_more' => $products->count() > self::LIMIT,
         ]);

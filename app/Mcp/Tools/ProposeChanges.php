@@ -35,7 +35,7 @@ class ProposeChanges extends AbilityTool
                 ->items($schema->object([
                     'type' => $schema->string()->enum(array_keys($this->policy->records()))->required(),
                     'key' => $schema->string()->required()->description('The SKU of a product, or the code of a supplier.'),
-                    'fields' => $schema->object()->required()->description('New values by field name, for example {"price_cents": 1999}.'),
+                    'fields' => $schema->object()->required()->description('New values by field name, for example {"price_cents": 1999}. Write dates with a time zone, such as 2027-01-15T18:00:00+05:00.'),
                 ])),
         ];
     }

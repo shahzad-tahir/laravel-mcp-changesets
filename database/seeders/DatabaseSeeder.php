@@ -14,8 +14,8 @@ class DatabaseSeeder extends Seeder
         User::factory()->create(['name' => 'Olive Operator', 'email' => 'operator@example.com']);
         User::factory()->reviewer()->create(['name' => 'Remy Reviewer', 'email' => 'reviewer@example.com']);
 
-        $paper = Supplier::create(['code' => 'NORTH-PAPER', 'name' => 'Northwind Paper', 'contact_email' => 'orders@paper.example', 'lead_time_days' => 21]);
-        $desk = Supplier::create(['code' => 'DESK-CO', 'name' => 'Desk & Co', 'contact_email' => 'sales@desk.example', 'lead_time_days' => 7]);
+        $paper = Supplier::create(['code' => 'NORTH-PAPER', 'name' => 'Northwind Paper', 'contact_email' => 'orders@paper.example', 'lead_time_days' => 21, 'min_order_value' => '250.00']);
+        $desk = Supplier::create(['code' => 'DESK-CO', 'name' => 'Desk & Co', 'contact_email' => 'sales@desk.example', 'lead_time_days' => 7, 'min_order_value' => '99.50']);
 
         $paper->products()->createMany([
             ['sku' => 'NOTE-A5', 'name' => 'Dotted notebook A5', 'price_cents' => 1290, 'stock' => 14, 'reorder_point' => 40],

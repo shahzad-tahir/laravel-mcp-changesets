@@ -100,11 +100,23 @@ Add the model to `config/changesets.php`. Fields you leave out cannot be propose
 
 Then add a read tool beside `SearchProducts`, returning only what an assistant should see. The sample leaves out supplier email addresses for that reason.
 
-Fields need to be strings, integers, booleans or null once cast. Dates, decimals and nested arrays would need a comparison of their own in `ReviewChangeset`.
+Give each field its Eloquent cast. Two values count as the same when they mean the same, whatever the assistant wrote:
+
+| Cast | In the diff | Suggested rules |
+|---|---|---|
+| `integer`, `boolean`, string | as it is | `integer:strict`, `boolean:strict`, `string` |
+| `decimal:2` | `"12.50"`, also for `12.5` | `decimal:0,2` |
+| `date` | `2027-01-15` | `date` |
+| `datetime` | `2027-01-15T18:00:00+00:00`, in the time zone of the app | `date` |
+| Backed enum | its value | `in:small,large` |
+| `float` | as it is, but use `decimal` for money | `numeric` |
+
+Arrays and other objects are not supported, and proposing one raises an error that names the field.
 
 The parts worth reading first:
 
 - [`ReviewChangeset`](app/Changesets/ReviewChangeset.php): locking, stale checks, applying and reverting
+- [`FieldValues`](app/Changesets/FieldValues.php): how decimals, dates and enums are stored and compared
 - [`RecordPolicy`](app/Changesets/RecordPolicy.php): the allowlist, rules and limits
 - [`CatalogServer`](app/Mcp/Servers/CatalogServer.php): the MCP server and its tools
 

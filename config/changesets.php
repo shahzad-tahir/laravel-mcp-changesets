@@ -55,6 +55,7 @@ return [
                 ],
                 'reorder_point' => ['rules' => ['required', 'integer:strict', 'between:0,10000']],
                 'is_active' => ['rules' => ['required', 'boolean:strict']],
+                'sale_ends_at' => ['rules' => ['present', 'nullable', 'date']],
             ],
         ],
 
@@ -63,6 +64,10 @@ return [
             'key' => 'code',
             'fields' => [
                 'lead_time_days' => ['rules' => ['required', 'integer:strict', 'between:1,180']],
+                'min_order_value' => [
+                    'rules' => ['required', 'decimal:0,2', 'min:0'],
+                    'max_change_percent' => 20,
+                ],
             ],
         ],
 

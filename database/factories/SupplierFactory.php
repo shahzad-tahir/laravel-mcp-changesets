@@ -17,6 +17,7 @@ class SupplierFactory extends Factory
             'name' => fake()->company(),
             'contact_email' => fake()->safeEmail(),
             'lead_time_days' => 14,
+            'min_order_value' => '100.00',
         ];
     }
 }
