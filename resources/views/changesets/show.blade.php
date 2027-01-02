@@ -1,12 +1,14 @@
 @use(App\Changesets\ChangesetStatus)
 
 <x-layout title="Change set">
-    <p><span class="status {{ $changeset->status->value }}">{{ $changeset->status->value }}</span></p>
+    <p><span class="status {{ $status->value }}">{{ $status->value }}</span></p>
     <h1>{{ $changeset->reason }}</h1>
     <p class="muted">
         Proposed with {{ $changeset->proposer->name }}’s token, {{ $changeset->created_at->diffForHumans() }}.
-        @if ($changeset->status === ChangesetStatus::Pending)
+        @if ($status === ChangesetStatus::Pending)
             Expires {{ $changeset->expires_at->diffForHumans() }}.
+        @elseif ($status === ChangesetStatus::Expired)
+            Nobody approved it in time. It has to be proposed again.
         @endif
     </p>
 
@@ -39,7 +41,7 @@
         </table>
     </div>
 
-    @if ($canReview && $changeset->status === ChangesetStatus::Pending)
+    @if ($canReview && $status === ChangesetStatus::Pending)
         <div class="actions">
             <form method="post" action="{{ route('changesets.approve', $changeset) }}">
                 @csrf
@@ -51,12 +53,12 @@
                 <button class="quiet">Reject</button>
             </form>
         </div>
-    @elseif ($canReview && $changeset->status === ChangesetStatus::Applied)
+    @elseif ($canReview && $status === ChangesetStatus::Applied)
         <form method="post" action="{{ route('changesets.revert', $changeset) }}" class="actions">
             @csrf
             <button class="quiet">Revert to the old values</button>
         </form>
-    @elseif ($changeset->status === ChangesetStatus::Pending)
+    @elseif ($status === ChangesetStatus::Pending)
         <p class="muted">Another person has to review this one.</p>
     @endif
 

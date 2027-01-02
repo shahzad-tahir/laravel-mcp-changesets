@@ -154,6 +154,41 @@ class ReviewTest extends TestCase
         $this->assertCatalog(1000, true, 14);
     }
 
+    public function test_a_set_nobody_reviewed_in_time_shows_as_expired(): void
+    {
+        $show = route('changesets.show', $this->changeset);
+        $this->actingAs($this->reviewer)->get($show)->assertDontSee('has to be proposed again');
+
+        $this->travel(2)->days();
+
+        $this->get($show)->assertSee('has to be proposed again')->assertDontSee('Approve and apply');
+        $this->get(route('changesets.index'))->assertSee('expired')->assertDontSee('pending');
+    }
+
+    public function test_the_waiting_list_holds_only_what_can_still_be_reviewed(): void
+    {
+        $waiting = route('changesets.index', ['waiting' => 1]);
+        $propose = fn (string $reason, User $user) => app(ProposeChangeset::class)($user, $reason, [
+            ['type' => 'product', 'key' => 'A-1', 'fields' => ['price_cents' => 1100]],
+        ]);
+
+        $this->travel(2)->days();
+        $propose('Still open', $this->operator);
+        $this->travel(1)->minute();
+        $propose('Turned down', $this->operator)->update(['status' => ChangesetStatus::Rejected]);
+
+        $this->actingAs($this->reviewer)->get($waiting)
+            ->assertSee('Waiting for review (1)')
+            ->assertSee('Still open')
+            ->assertDontSee('Costs went up')
+            ->assertDontSee('Turned down');
+        $this->get(route('changesets.index'))->assertSee('Costs went up')->assertSee('Turned down');
+
+        $this->actingAs(User::factory()->create())->get($waiting)
+            ->assertSee('Waiting for review (0)')
+            ->assertSee('Nothing is waiting for review.');
+    }
+
     public function test_a_rejected_set_cannot_be_approved_afterwards(): void
     {
         $this->act('reject', input: ['note' => 'Wait for the new contract']);

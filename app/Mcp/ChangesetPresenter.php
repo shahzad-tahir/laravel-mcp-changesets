@@ -13,7 +13,7 @@ class ChangesetPresenter
     {
         return [
             'id' => $changeset->id,
-            'status' => $changeset->status->value,
+            'status' => $changeset->currentStatus()->value,
             'reason' => $changeset->reason,
             'review_url' => route('changesets.show', $changeset),
             'expires_at' => $changeset->expires_at->toIso8601String(),

@@ -127,6 +127,18 @@ class McpServerTest extends TestCase
         $this->as(User::factory()->reviewer()->create())->tool(GetChangeset::class, ['id' => $id])->assertHasErrors();
     }
 
+    public function test_an_assistant_is_told_when_nobody_reviewed_in_time(): void
+    {
+        Product::factory()->create(['sku' => 'A-1']);
+        $owner = User::factory()->create();
+        $this->as($owner)->tool(ProposeChanges::class, $this->change('A-1', ['price_cents' => 1100]));
+        $id = Changeset::sole()->id;
+
+        $this->travel(2)->days();
+
+        $this->as($owner)->tool(GetChangeset::class, ['id' => $id])->assertStructuredContentPath('status', 'expired');
+    }
+
     public function test_a_withdrawn_change_set_can_no_longer_be_approved(): void
     {
         $product = Product::factory()->create(['sku' => 'A-1', 'price_cents' => 1000]);

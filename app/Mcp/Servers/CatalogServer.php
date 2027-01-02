@@ -19,6 +19,7 @@ use Laravel\Mcp\Server\Attributes\Version;
     You can read the catalog and propose changes to it. You cannot apply changes: a person reviews each change set.
     Group related edits in one change set, because it is approved or rejected as a whole.
     If a change set comes back stale, the data moved after you read it: read it again and propose again.
+    If it comes back expired, nobody reviewed it in time: read the data again and propose it again if it is still needed.
     If you find a mistake in a pending change set, withdraw it before you propose a corrected one.
     TEXT)]
 class CatalogServer extends Server

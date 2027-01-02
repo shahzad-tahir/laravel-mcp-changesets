@@ -16,6 +16,7 @@ del { color: var(--red); } ins { color: var(--green); text-decoration: none; fon
 .status.applied { color: var(--green); } .status.stale, .status.rejected { color: var(--red); } .status.pending { color: var(--accent); }
 .error { border: 1px solid var(--red); color: var(--red); padding: .6rem .8rem; border-radius: 4px; }
 .actions { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.25rem 0; }
+nav a[aria-current] { color: inherit; font-weight: 600; text-decoration: none; }
 .stack { display: grid; gap: 1rem; max-width: 320px; } .stack label, .stack input { display: block; width: 100%; }
 input, button { font: inherit; padding: .5rem .75rem; border-radius: 4px; border: 1px solid var(--line); background: transparent; color: inherit; }
 button { cursor: pointer; background: light-dark(#0b5cad, #1f6fc0); border-color: transparent; color: #fff; }

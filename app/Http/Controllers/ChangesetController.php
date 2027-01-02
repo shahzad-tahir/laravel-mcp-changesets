@@ -18,14 +18,21 @@ class ChangesetController extends Controller
     public function index(Request $request): View
     {
         $user = $this->user($request);
+        $waiting = $request->boolean('waiting');
+
+        $visible = Changeset::query()
+            ->unless($user->is_reviewer, fn ($query) => $query->where('proposed_by', $user->id));
 
         return view('changesets.index', [
-            'changesets' => Changeset::query()
+            'waiting' => $waiting,
+            'waitingCount' => $visible->clone()->waiting()->count(),
+            'changesets' => $visible
                 ->with('proposer')
                 ->withCount('items')
-                ->unless($user->is_reviewer, fn ($query) => $query->where('proposed_by', $user->id))
+                ->when($waiting, fn ($query) => $query->waiting())
                 ->latest('id')
-                ->simplePaginate(20),
+                ->simplePaginate(20)
+                ->withQueryString(),
         ]);
     }
 
@@ -37,8 +44,9 @@ class ChangesetController extends Controller
 
         return view('changesets.show', [
             'changeset' => $changeset->load(['proposer', 'items', 'events.user']),
+            'status' => $changeset->currentStatus(),
             'canReview' => Gate::allows('review', $changeset),
-            'moved' => $changeset->status === ChangesetStatus::Pending ? $review->moved($changeset) : [],
+            'moved' => $changeset->currentStatus() === ChangesetStatus::Pending ? $review->moved($changeset) : [],
         ]);
     }
 

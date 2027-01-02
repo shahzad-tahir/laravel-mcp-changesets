@@ -75,7 +75,7 @@ stateDiagram-v2
     pending --> stale: approved, but data or limits moved
     pending --> rejected: reviewer says no
     pending --> withdrawn: assistant takes it back
-    pending --> expired: approved after 24 hours
+    pending --> expired: no approval within 24 hours
     applied --> reverted: reviewer reverts
 ```
 

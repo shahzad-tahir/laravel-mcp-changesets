@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Changesets\ChangesetStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -42,6 +44,24 @@ class Changeset extends Model
     public function events(): HasMany
     {
         return $this->hasMany(ChangesetEvent::class)->orderBy('id');
+    }
+
+    /**
+     * What to show people and assistants. Nothing runs when the time is up, so a set
+     * that nobody reviewed stays pending in the table.
+     */
+    public function currentStatus(): ChangesetStatus
+    {
+        return $this->status === ChangesetStatus::Pending && $this->expires_at->isPast()
+            ? ChangesetStatus::Expired
+            : $this->status;
+    }
+
+    /** @param  Builder<$this>  $query */
+    #[Scope]
+    protected function waiting(Builder $query): void
+    {
+        $query->where('status', ChangesetStatus::Pending)->where('expires_at', '>=', now());
     }
 
     public function record(User $actor, string $event, ?string $note = null): void
